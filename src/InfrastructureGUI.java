@@ -57,7 +57,7 @@ public class InfrastructureGUI extends JFrame {
     private final JComboBox<String> issuePriorityBox = new JComboBox<>(PRIORITIES);
     private final JComboBox<String> issueStatusBox = new JComboBox<>(ISSUE_STATUSES);
     private final JLabel issueCountLabel = Theme.hint("0 issues");
-
+    private City3DPanel city3DPanel;
     // ---------- table toolbar ----------
     private final Theme.PlaceholderField searchField = new Theme.PlaceholderField("Search name or location...");
     private final JComboBox<String> filterBox = new JComboBox<>(new String[]{"All types", "Road", "Bridge", "Factory", "Streetlight", "SolarPanel", "WaterPipe", "TrafficSignal"});
@@ -91,6 +91,8 @@ public class InfrastructureGUI extends JFrame {
 
         JTabbedPane tabs = new JTabbedPane();
         tabs.setFont(Theme.font(Font.BOLD, 13));
+        city3DPanel = new City3DPanel(items, issues, () -> markChanged(), () -> loadSampleCity());
+        tabs.addTab("3D City View", city3DPanel);
         tabs.addTab("Assets", buildBody());
         tabs.addTab("Issues", buildIssuesTab());
 
@@ -775,6 +777,33 @@ public class InfrastructureGUI extends JFrame {
     // File handling
     // =====================================================================
 
+    private void loadSampleCity() {
+        File sample = new File("sample_assets.csv");
+        if (sample.exists()) {
+            try {
+                items.clear();
+                items.addAll(FileHandler.load(sample));
+                currentFile = sample;
+                unsavedChanges = false;
+                refresh();
+                showStatus("Loaded sample city (" + items.size() + " assets).");
+                return;
+            } catch (Exception ignored) {
+            }
+        }
+        items.clear();
+        items.add(new Road("Ring Road", "Maadi", 7, 12.5));
+        items.add(new Bridge("Nile Bridge", "Downtown", 8, 250.0));
+        items.add(new Factory("Clean Steel Plant", "Industrial Zone", 6, 10));
+        items.add(new Streetlight("Corniche Lamp #14", "Corniche", 3, 150));
+        items.add(new Streetlight("Park Lamp #08", "Park Area", 8, 120));
+        items.add(new SolarPanel("District Solar Array", "New Cairo", 9, 45.0));
+        items.add(new WaterPipe("Main Trunk Line", "Nasr City", 4, 600.0));
+        items.add(new TrafficSignal("Tahrir Junction", "Downtown", 7, 4));
+        markChanged();
+        showStatus("Loaded 8 sample Smart City assets.");
+    }
+
     private void newList() {
         if (!confirmDiscardChanges()) {
             return;
@@ -953,6 +982,9 @@ public class InfrastructureGUI extends JFrame {
         String fileName = currentFile == null ? "Untitled" : currentFile.getName();
         fileLabel.setText(fileName + (unsavedChanges ? "  (unsaved changes)" : ""));
         setTitle((unsavedChanges ? "*" : "") + fileName + " - Infrastructure Manager");
+        if (city3DPanel != null) {
+            city3DPanel.refreshView();
+        }
     }
 
     private void updateCountLabel() {
