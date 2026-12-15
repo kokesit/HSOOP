@@ -52,8 +52,14 @@ public final class Theme {
                 return PURPLE;
             case "Streetlight":
                 return WARNING;
-            default:
+            case "SolarPanel":
+                return SUCCESS;
+            case "WaterPipe":
                 return TEAL;
+            case "TrafficSignal":
+                return DANGER;
+            default:
+                return MUTED;
         }
     }
 
