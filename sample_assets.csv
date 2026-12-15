@@ -1,0 +1,8 @@
+Type,Name,Location,Condition,ExtraData,MaintenanceScheduled
+Road,"Ring Road","Maadi",7,12.5,false
+Bridge,"Nile Bridge","Downtown",8,250.0,true
+Factory,"Clean Steel Plant","Industrial Zone",6,10,false
+Streetlight,"Corniche Lamp #14","Corniche",5,150,true
+SolarPanel,"District Solar Array","New Cairo",9,45.0,false
+WaterPipe,"Main Trunk Line","Nasr City",4,600.0,true
+TrafficSignal,"Tahrir Junction","Downtown",7,4,false
