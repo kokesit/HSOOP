@@ -27,7 +27,7 @@ import java.util.regex.Pattern;
  */
 public class InfrastructureGUI extends JFrame {
 
-    private static final String[] TYPES = {"Road", "Bridge", "Factory", "Streetlight"};
+    private static final String[] TYPES = {"Road", "Bridge", "Factory", "Streetlight", "SolarPanel", "WaterPipe", "TrafficSignal"};
     private static final String[] PRIORITIES = {"Low", "Medium", "High"};
     private static final String[] ISSUE_STATUSES = {"Reported", "In Progress", "Resolved"};
 
@@ -60,7 +60,7 @@ public class InfrastructureGUI extends JFrame {
 
     // ---------- table toolbar ----------
     private final Theme.PlaceholderField searchField = new Theme.PlaceholderField("Search name or location...");
-    private final JComboBox<String> filterBox = new JComboBox<>(new String[]{"All types", "Road", "Bridge", "Factory", "Streetlight"});
+    private final JComboBox<String> filterBox = new JComboBox<>(new String[]{"All types", "Road", "Bridge", "Factory", "Streetlight", "SolarPanel", "WaterPipe", "TrafficSignal"});
     private final JLabel countLabel = Theme.hint(" ");
     private final CardLayout tableCards = new CardLayout();
     private final JPanel tableHolder = new JPanel(tableCards);
@@ -245,15 +245,27 @@ public class InfrastructureGUI extends JFrame {
         editRow.add(updateStatusButton);
         editRow.add(deleteIssueButton);
 
+        Theme.StyledButton saveIssuesBtn = new Theme.StyledButton("Save Issues...", Theme.StyledButton.Kind.SECONDARY);
+        Theme.StyledButton loadIssuesBtn = new Theme.StyledButton("Load Issues...", Theme.StyledButton.Kind.SECONDARY);
+        saveIssuesBtn.addActionListener(e -> saveIssuesToFile());
+        loadIssuesBtn.addActionListener(e -> loadIssuesFromFile());
+        JPanel fileRow = new JPanel(new GridLayout(1, 2, 10, 0));
+        fileRow.setOpaque(false);
+        fileRow.add(saveIssuesBtn);
+        fileRow.add(loadIssuesBtn);
+
         c.gridx = 0;
         c.gridwidth = 2;
         c.gridy = 6;
         c.insets = new Insets(4, 0, 8, 0);
         formCard.add(reportButton, c);
         c.gridy = 7;
-        c.insets = new Insets(0, 0, 0, 0);
+        c.insets = new Insets(0, 0, 8, 0);
         formCard.add(editRow, c);
         c.gridy = 8;
+        c.insets = new Insets(0, 0, 0, 0);
+        formCard.add(fileRow, c);
+        c.gridy = 9;
         c.weighty = 1;
         formCard.add(Box.createVerticalGlue(), c);
 
@@ -638,6 +650,15 @@ public class InfrastructureGUI extends JFrame {
             case "Streetlight":
                 extraLabel.setText("Wattage (W)");
                 break;
+            case "SolarPanel":
+                extraLabel.setText("Capacity (kW)");
+                break;
+            case "WaterPipe":
+                extraLabel.setText("Diameter (mm)");
+                break;
+            case "TrafficSignal":
+                extraLabel.setText("Intersections");
+                break;
             default:
                 extraLabel.setText("Machines");
         }
@@ -713,6 +734,41 @@ public class InfrastructureGUI extends JFrame {
         issueTableModel.fireTableDataChanged();
         issueCountLabel.setText(issues.size() + " issues");
         showStatus("Deleted issue #" + removed.getIssueId() + ".");
+    }
+
+    private void saveIssuesToFile() {
+        JFileChooser chooser = createFileChooser();
+        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        File file = chooser.getSelectedFile();
+        if (!file.getName().toLowerCase().endsWith(".csv")) {
+            file = new File(file.getParentFile(), file.getName() + ".csv");
+        }
+        try {
+            FileHandler.saveIssues(issues, file);
+            showStatus("Saved " + issues.size() + " issues to " + file.getName() + ".");
+        } catch (IOException e) {
+            showError("Could not save issues:\n" + e.getMessage());
+        }
+    }
+
+    private void loadIssuesFromFile() {
+        JFileChooser chooser = createFileChooser();
+        if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        File file = chooser.getSelectedFile();
+        try {
+            List<Issue> loaded = FileHandler.loadIssues(file);
+            issues.clear();
+            issues.addAll(loaded);
+            issueTableModel.fireTableDataChanged();
+            issueCountLabel.setText(issues.size() + " issues");
+            showStatus("Loaded " + loaded.size() + " issues from " + file.getName() + ".");
+        } catch (IOException | InvalidInputException e) {
+            showError("Could not load issues:\n" + e.getMessage());
+        }
     }
 
     // =====================================================================
@@ -855,6 +911,7 @@ public class InfrastructureGUI extends JFrame {
         int bridges = 0;
         int factories = 0;
         int streetlights = 0;
+        int otherSmart = 0;
 
         issueAssetBox.removeAllItems();
         for (Infrastructure item : items) {
@@ -870,13 +927,15 @@ public class InfrastructureGUI extends JFrame {
                 bridges++;
             } else if (item instanceof Factory) {
                 factories++;
-            } else {
+            } else if (item instanceof Streetlight) {
                 streetlights++;
+            } else {
+                otherSmart++;
             }
         }
 
         totalCard.setValue(String.valueOf(count),
-                roads + " roads, " + bridges + " bridges, " + factories + " factories, " + streetlights + " streetlights");
+                roads + " roads, " + bridges + " bridges, " + factories + " factories, " + streetlights + " streetlights, " + otherSmart + " smart");
         costCard.setValue(String.format("%,.0f", totalCost), "Estimated for all assets");
         scheduledCard.setValue(scheduled + " / " + count,
                 count == 0 ? "Nothing to schedule yet" : (count - scheduled) + " not scheduled yet");
