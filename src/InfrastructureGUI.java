@@ -107,6 +107,7 @@ public class InfrastructureGUI extends JFrame {
         conditionSlider.addChangeListener(e -> updateConditionLabel());
         updateExtraLabel();
         updateConditionLabel();
+        loadSampleCity();
         refresh();
         showStatus("Ready. Fill in the form and click Add asset. Tip: click a row in the table to edit it.");
 
